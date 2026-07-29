@@ -1,5 +1,7 @@
+import os
 import asyncio
 import logging
+from aiohttp import web
 from aiogram import Bot, Dispatcher, F, types
 from aiogram.filters import CommandStart
 from aiogram.types import (
@@ -12,7 +14,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 # ==================== SOZLAMALAR ====================
 BOT_TOKEN = "8958413425:AAHkaLSFg0e6aIguVvHjlC5FRuDrLAAx1Y0"  # BotFather'dan olingan token
-ADMIN_ID = 8004582786  # Telegram ID raqamingiz (@userinfobot orqali bilib oling)
+ADMIN_ID = 8004582786  # Telegram ID raqamingiz
 ADMIN_USERNAME = "samandarmexridillayev"  # Telegram username'ingiz (@ siz yozing)
 
 bot = Bot(token=BOT_TOKEN)
@@ -126,7 +128,7 @@ async def cmd_start(message: types.Message):
 async def back_to_main(callback: types.CallbackQuery):
     try:
         await callback.message.delete()
-    except:
+    except Exception:
         pass
     await callback.message.answer("Bosh menyu:", reply_markup=main_menu(callback.from_user.id))
     await callback.answer()
@@ -136,7 +138,7 @@ async def back_to_main(callback: types.CallbackQuery):
 async def show_catalog(callback: types.CallbackQuery):
     try:
         await callback.message.delete()
-    except:
+    except Exception:
         pass
     await callback.message.answer("Kategoriyalardan birini tanlang:", reply_markup=catalog_menu())
     await callback.answer()
@@ -150,7 +152,7 @@ async def show_contact(callback: types.CallbackQuery):
     ])
     try:
         await callback.message.delete()
-    except:
+    except Exception:
         pass
     await callback.message.answer(
         "📞 <b>Savollaringiz bormi?</b>\n\nSotuvchimiz bilan to'g'ridan-to'g'ri bog'lanishingiz mumkin.",
@@ -186,7 +188,7 @@ async def show_paginated_products(callback: types.CallbackQuery):
 
     try:
         await callback.message.delete()
-    except:
+    except Exception:
         pass
 
     await callback.message.answer_photo(
@@ -272,7 +274,7 @@ async def start_add_product(callback: types.CallbackQuery, state: FSMContext):
     ])
     try:
         await callback.message.delete()
-    except:
+    except Exception:
         pass
     await callback.message.answer("Qaysi kategoriyaga mahsulot qo'shmoqchisiz?", reply_markup=kb)
     await state.set_state(AddProductState.category)
@@ -348,16 +350,36 @@ async def delete_product_handler(callback: types.CallbackQuery):
 
     try:
         await callback.message.delete()
-    except:
+    except Exception:
         pass
     await callback.message.answer("🗑 **Mahsulot katalogdan o'chirildi!**",
                                   reply_markup=main_menu(callback.from_user.id), parse_mode="Markdown")
     await callback.answer()
 
 
-# Botni ishga tushirish
+# ==================== RENDER UCHUN DUMMY SERVER ====================
+async def handle_health_check(request):
+    return web.Response(text="Bot runs smoothly!")
+
+async def start_health_server():
+    app = web.Application()
+    app.router.add_get("/", handle_health_check)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    
+    port = int(os.environ.get("PORT", 8080))
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+
+
+# ==================== MAIN FUNK SIYA ====================
 async def main():
     logging.basicConfig(level=logging.INFO)
+    
+    # 1. Portni ochib turuvchi soxta HTTP serverni ishga tushirish
+    await start_health_server()
+    
+    # 2. Telegram bot pollingini ishga tushirish
     await dp.start_polling(bot)
 
 
